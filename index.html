@@ -1,153 +1,569 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Consulta de Escala Docente</title>
 <style>
-body{font-family:Arial,sans-serif;background:#f1f5f9;margin:0;color:#1e293b}
-header{background:#142b4a;color:white;padding:25px}
-header h1{margin:0}
-main{max-width:1100px;margin:30px auto;padding:20px}
-.card{background:white;padding:25px;border-radius:12px;box-shadow:0 2px 10px #0001;margin-bottom:20px}
-label{display:block;font-weight:bold;margin:15px 0 7px}
-select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
-button{background:#2563eb;color:white;border:0;padding:13px 25px;border-radius:7px;margin-top:20px;cursor:pointer;font-weight:bold}
-button:hover{background:#1d4ed8}
-table{width:100%;border-collapse:collapse;margin-top:20px}
-th,td{text-align:left;padding:12px;border-bottom:1px solid #e2e8f0}
-th{background:#eaf0f8}
-.aviso{background:#fff3cd;color:#795400;padding:12px;text-align:center}
-@media(max-width:600px){main{padding:10px}.card{padding:15px}table{font-size:12px}}
+:root{--navy:#142b4a;--blue:#2457d6;--bg:#f2f5f9;--ink:#17263c;--muted:#64748b;--line:#dce4ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:20px 26px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.85}
+main{max-width:1200px;margin:24px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 3px 12px #152b4a0a}
+h2{margin:0 0 12px;font-size:18px}
+.muted{color:var(--muted)}
+.warning{background:#fff6d8;color:#745300;padding:12px 15px;border-radius:8px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+input,select{width:100%;padding:11px;border:1px solid #bfcbd9;border-radius:7px;background:#fff;font-size:14px;color:var(--ink)}
+button{border:0;border-radius:7px;padding:11px 18px;background:var(--blue);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.stat{background:#f5f8fc;border:1px solid var(--line);padding:10px 14px;border-radius:8px;min-width:145px}
+.stat b{display:block;font-size:20px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:850px}
+th,td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f4f7fb;position:sticky;top:0}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+@media(max-width:700px){
+.grid{grid-template-columns:1fr}
+header{padding:16px}
+.card{padding:15px}
+.pager{align-items:flex-start;flex-direction:column}
+}
 </style>
 </head>
+
 <body>
 
 <header>
 <h1>SISTEMA DE ESCALA DOCENTE</h1>
-<p>Acompanhamento das Regionais de Ensino</p>
+<p>Consulta por Regional de Ensino, Lotação e Professor</p>
 </header>
 
-<div class="aviso">AMBIENTE DEMONSTRATIVO — DADOS FICTÍCIOS</div>
-
 <main>
-<div class="card">
-<h2>Consulta de professores por lotação</h2>
-<p>Selecione a Regional de Ensino e depois a Lotação.</p>
 
-<label for="regional">1. Regional de Ensino</label>
-<select id="regional" onchange="carregarLotacoes()">
-<option value="">Selecione a Regional</option>
-</select>
-
-<label for="lotacao">2. Lotação</label>
-<select id="lotacao" disabled>
-<option value="">Primeiro selecione a Regional</option>
-</select>
-
-<button onclick="consultar()">CONSULTAR PROFESSORES</button>
+<div class="warning">
+<b>Privacidade:</b> os arquivos são processados somente neste navegador.
+Não envie os TXT/CSV com nomes e matrículas para o repositório público do GitHub.
+Publique apenas este HTML; carregue os dados localmente quando for consultar.
 </div>
 
-<div class="card" id="resultado" style="display:none">
-<h2>Professores encontrados</h2>
-<p id="resumo"></p>
+<section class="card">
+
+<h2>1. Carregar os arquivos recebidos</h2>
+
+<p class="muted">
+Selecione os 14 arquivos “ESCALA REGIONAL uaX.txt” e, se desejar os nomes oficiais das unidades, o arquivo “CADASTRO_LOTACOES_LOCALIZADAS.csv”.
+Os arquivos não são enviados para servidor.
+</p>
+
+<div class="field">
+<label for="files">Arquivos de escala e cadastro</label>
+<input id="files" type="file" multiple accept=".txt,.csv">
+</div>
+
+<div class="actions">
+<button id="loadBtn">Carregar e processar arquivos</button>
+<span class="muted" id="loadStatus">Nenhum arquivo carregado.</span>
+</div>
+
+<div class="stats">
+<div class="stat">
+<span class="muted">Registros carregados</span>
+<b id="totalRows">0</b>
+</div>
+<div class="stat">
+<span class="muted">Matrículas distintas</span>
+<b id="totalPeople">0</b>
+</div>
+<div class="stat">
+<span class="muted">Regionais</span>
+<b id="totalRegions">0</b>
+</div>
+<div class="stat">
+<span class="muted">Lotações</span>
+<b id="totalLots">0</b>
+</div>
+</div>
+
+</section>
+
+<section class="card">
+
+<h2>2. Consultar professores por lotação</h2>
+
+<div class="grid">
+
+<div class="field">
+<label for="regional">Regional de Ensino</label>
+<select id="regional" disabled>
+<option value="">Carregue os arquivos primeiro</option>
+</select>
+</div>
+
+<div class="field">
+<label for="lotacao">Lotação</label>
+<select id="lotacao" disabled>
+<option value="">Selecione uma regional</option>
+</select>
+</div>
+
+</div>
+
+<div class="grid" style="margin-top:14px">
+
+<div class="field">
+<label for="filtro">Filtrar por matrícula ou nome (opcional)</label>
+<input id="filtro" placeholder="Digite parte da matrícula ou do nome">
+</div>
+
+<div class="field">
+<label for="motivoFiltro">Filtrar por motivo (opcional)</label>
+<input id="motivoFiltro" placeholder="Ex.: 100, 103, 14">
+</div>
+
+</div>
+
+<div class="actions">
+<button id="consultar" disabled>CONSULTAR PROFESSORES</button>
+<button id="limpar" type="button">Limpar filtros</button>
+</div>
+
+<p class="muted" id="queryStatus">
+Carregue os arquivos para habilitar a consulta.
+</p>
+
+</section>
+
+<section class="card">
+
+<h2>3. Resultado da consulta</h2>
+
+<div id="resultSummary" class="muted">
+Nenhuma consulta realizada.
+</div>
+
+<div class="tablewrap" style="margin-top:12px">
+
 <table>
 <thead>
 <tr>
+<th>Regional</th>
+<th>Código da lotação</th>
+<th>Descrição da lotação</th>
 <th>Matrícula</th>
 <th>Nome</th>
 <th>Motivo da escala</th>
+<th>Tipo exercício</th>
+<th>Status</th>
 </tr>
 </thead>
-<tbody id="lista"></tbody>
+
+<tbody id="results">
+<tr>
+<td colspan="8" class="muted">Os resultados aparecerão aqui.</td>
+</tr>
+</tbody>
+
 </table>
 </div>
+
+<div class="pager">
+<span id="pageInfo" class="muted"></span>
+<div class="actions">
+<button id="prev" disabled>Anterior</button>
+<button id="next" disabled>Próxima</button>
+</div>
+</div>
+
+</section>
+
 </main>
 
 <script>
-const dados=[];
 
-for(let r=1;r<=14;r++){
- for(let l=1;l<=4;l++){
-  for(let p=1;p<=3;p++){
-   dados.push({
-    regional:String(r).padStart(2,"0"),
-    lotacao:"DEMO-"+String(r).padStart(2,"0")+"-"+String(l).padStart(2,"0"),
-    matricula:"DEMO-"+String(r*100+l*10+p).padStart(5,"0"),
-    nome:"Professor Demonstrativo "+String(r*100+l*10+p),
-    motivo:"Exemplo fictício de motivo da escala"
-   });
-  }
- }
+const $=id=>document.getElementById(id);
+
+const fmt=n=>Number(n||0).toLocaleString('pt-BR');
+
+let rows=[];
+let lotMap=new Map();
+let filtered=[];
+let page=0;
+
+const PAGE_SIZE=100;
+
+function norm(s){
+return (s||'')
+.normalize('NFD')
+.replace(/[\u0300-\u036f]/g,'')
+.trim()
+.toUpperCase();
 }
 
-const regional=document.getElementById("regional");
-const lotacao=document.getElementById("lotacao");
-
-for(let r=1;r<=14;r++){
- let codigo=String(r).padStart(2,"0");
- let op=document.createElement("option");
- op.value=codigo;
- op.textContent="Regional de Ensino UA"+codigo;
- regional.appendChild(op);
+function parsePipe(line){
+return line.split('|').map(x=>x.trim());
 }
 
-function carregarLotacoes(){
- let ua=regional.value;
- lotacao.innerHTML='<option value="">Selecione a Lotação</option>';
- document.getElementById("resultado").style.display="none";
-
- if(!ua){
-  lotacao.disabled=true;
-  return;
- }
-
- let unidades=[...new Set(
-  dados.filter(x=>x.regional===ua).map(x=>x.lotacao)
- )];
-
- unidades.forEach(codigo=>{
-  let op=document.createElement("option");
-  op.value=codigo;
-  op.textContent=codigo;
-  lotacao.appendChild(op);
- });
-
- lotacao.disabled=false;
+function splitCSVLine(line,sep){
+return line.split(sep).map(x=>x.trim());
 }
 
-function consultar(){
- let ua=regional.value;
- let unidade=lotacao.value;
-
- if(!ua){
-  alert("Selecione uma Regional de Ensino.");
-  return;
- }
-
- if(!unidade){
-  alert("Selecione uma Lotação.");
-  return;
- }
-
- let professores=dados.filter(x=>
-  x.regional===ua && x.lotacao===unidade
- );
-
- document.getElementById("resumo").textContent=
- professores.length+" professores encontrados na lotação "+unidade;
-
- document.getElementById("lista").innerHTML=
- professores.map(p=>`
- <tr>
- <td>${p.matricula}</td>
- <td>${p.nome}</td>
- <td>${p.motivo}</td>
- </tr>
- `).join("");
-
- document.getElementById("resultado").style.display="block";
+function regionalFromName(name){
+const m=name.match(/ua\s*0?(\d{1,2})/i);
+return m?'UA'+String(Number(m[1])).padStart(2,'0'):'';
 }
+
+function getVal(obj,keys){
+for(const k of keys){
+const v=obj[norm(k)];
+if(v!==undefined)return v;
+}
+return '';
+}
+
+function parseDelimited(text,sep){
+
+const lines=text
+.replace(/^\uFEFF/,'')
+.split(/\r?\n/)
+.filter(x=>x.trim());
+
+if(!lines.length)return [];
+
+const head=splitCSVLine(lines[0],sep).map(norm);
+
+return lines.slice(1).map(line=>{
+const c=splitCSVLine(line,sep);
+const o={};
+head.forEach((h,i)=>o[h]=c[i]??'');
+return o;
+});
+
+}
+
+function renderLots(){
+
+const ua=$('regional').value;
+const sel=$('lotacao');
+
+sel.innerHTML='<option value="">Selecione uma lotação</option>';
+
+const codes=[
+...new Set(rows.filter(r=>r.ua===ua).map(r=>r.lotacao))
+].sort();
+
+codes.forEach(code=>{
+
+const info=lotMap.get(code);
+
+const label=info?.nome
+?`${code} — ${info.nome}`
+:code;
+
+sel.add(new Option(label,code));
+
+});
+
+sel.disabled=!codes.length;
+$('consultar').disabled=!codes.length;
+
+}
+
+$('loadBtn').addEventListener('click',async()=>{
+
+const files=[...$('files').files];
+
+if(!files.length){
+$('loadStatus').textContent='Selecione os arquivos TXT e CSV.';
+return;
+}
+
+rows=[];
+lotMap.clear();
+
+$('loadStatus').textContent='Lendo arquivos...';
+
+let scaleFiles=0;
+let cadFiles=0;
+let errors=[];
+
+for(const file of files){
+
+try{
+
+const text=await file.text();
+
+const first=(text.split(/\r?\n/)[0]||'')
+.replace(/^\uFEFF/,'');
+
+if(
+norm(first).includes('CODIGO DA LOTACAO') &&
+(
+norm(first).includes('DESCRICAO LOTACAO') ||
+norm(first).includes('NOME_OFICIAL_LOTACAO')
+)
+){
+
+const sep=first.includes(';')?';':'|';
+
+const data=parseDelimited(text,sep);
+
+for(const o of data){
+
+const code=getVal(o,[
+'CODIGO DA LOTACAO',
+'CODIGO_LOTACAO_ESCALA'
+]);
+
+const name=getVal(o,[
+'DESCRICAO LOTACAO',
+'NOME_OFICIAL_LOTACAO'
+]);
+
+if(code)lotMap.set(code,{nome:name});
+
+}
+
+cadFiles++;
+continue;
+
+}
+
+const sep='|';
+
+const lines=text
+.replace(/^\uFEFF/,'')
+.split(/\r?\n/)
+.filter(x=>x.trim());
+
+if(!lines.length)continue;
+
+const h=parsePipe(lines[0]).map(norm);
+
+const required=[
+'STATUS',
+'TIPO EXERCICIO',
+'MOTIVO DA ESCACA',
+'MATRICULA',
+'UNIDADE ADMINISTRATIVA',
+'LOTACAO',
+'NOME'
+];
+
+if(!required.every(x=>h.includes(x))){
+errors.push(file.name+': cabeçalho não reconhecido');
+continue;
+}
+
+const ua=regionalFromName(file.name);
+
+if(!ua){
+errors.push(file.name+': nome do arquivo não indica UA');
+continue;
+}
+
+const ix={};
+
+required.forEach(k=>ix[k]=h.indexOf(k));
+
+for(let i=1;i<lines.length;i++){
+
+const c=parsePipe(lines[i]);
+
+if(c.length<h.length)continue;
+
+const lot=c[ix.LOTACAO]||'';
+
+if(!lot)continue;
+
+rows.push({
+
+ua,
+status:c[ix.STATUS]||'',
+tipo:c[ix['TIPO EXERCICIO']]||'',
+motivo:c[ix['MOTIVO DA ESCACA']]||'',
+matricula:c[ix.MATRICULA]||'',
+unidade:c[ix['UNIDADE ADMINISTRATIVA']]||'',
+lotacao:lot,
+nome:c[ix.NOME]||''
+
+});
+
+}
+
+scaleFiles++;
+
+}catch(e){
+
+errors.push(file.name+': '+e.message);
+
+}
+
+}
+
+const uas=[...new Set(rows.map(r=>r.ua))].sort();
+
+$('totalRows').textContent=fmt(rows.length);
+
+$('totalPeople').textContent=fmt(
+new Set(rows.map(r=>r.matricula)).size
+);
+
+$('totalRegions').textContent=fmt(uas.length);
+
+$('totalLots').textContent=fmt(
+new Set(rows.map(r=>r.lotacao)).size
+);
+
+const reg=$('regional');
+
+reg.innerHTML='<option value="">Selecione a Regional</option>';
+
+uas.forEach(ua=>
+reg.add(new Option('Regional de Ensino '+ua,ua))
+);
+
+reg.disabled=!uas.length;
+
+$('lotacao').innerHTML=
+'<option value="">Selecione uma regional</option>';
+
+$('lotacao').disabled=true;
+$('consultar').disabled=true;
+
+$('loadStatus').textContent=
+`Concluído: ${scaleFiles} arquivos de escala e ${cadFiles} cadastro(s) processados.${errors.length?'\nPendências: '+errors.join(' | '):''}`;
+
+$('queryStatus').textContent=
+'Selecione a Regional e depois a Lotação.';
+
+});
+
+$('regional').addEventListener('change',()=>{
+
+renderLots();
+
+$('results').innerHTML=
+'<tr><td colspan="8">Selecione uma lotação e clique em Consultar Professores.</td></tr>';
+
+});
+
+$('consultar').addEventListener('click',()=>{
+
+const ua=$('regional').value;
+const lot=$('lotacao').value;
+const q=norm($('filtro').value);
+const m=norm($('motivoFiltro').value);
+
+filtered=rows.filter(r=>
+r.ua===ua &&
+r.lotacao===lot &&
+(!q ||
+norm(r.nome).includes(q) ||
+norm(r.matricula).includes(q)) &&
+(!m || norm(r.motivo).includes(m))
+);
+
+page=0;
+
+renderPage();
+
+$('queryStatus').textContent='Consulta concluída.';
+
+});
+
+function renderPage(){
+
+const start=page*PAGE_SIZE;
+
+const data=filtered.slice(start,start+PAGE_SIZE);
+
+$('resultSummary').textContent=
+`${fmt(filtered.length)} registro(s) encontrados para ${$('regional').value} — ${$('lotacao').selectedOptions[0]?.text||''}.`;
+
+$('results').innerHTML=data.length
+?data.map(r=>{
+
+const desc=lotMap.get(r.lotacao)?.nome||
+'Não localizada no cadastro';
+
+return `<tr>
+<td>${esc(r.ua)}</td>
+<td>${esc(r.lotacao)}</td>
+<td>${esc(desc)}</td>
+<td>${esc(r.matricula)}</td>
+<td>${esc(r.nome)}</td>
+<td>${esc(r.motivo)}</td>
+<td>${esc(r.tipo)}</td>
+<td>${esc(r.status)}</td>
+</tr>`;
+
+}).join('')
+:'<tr><td colspan="8">Nenhum registro encontrado com os filtros informados.</td></tr>';
+
+$('pageInfo').textContent=filtered.length
+?`Exibindo ${fmt(start+1)} a ${fmt(Math.min(start+PAGE_SIZE,filtered.length))} de ${fmt(filtered.length)}`
+:'';
+
+$('prev').disabled=page===0;
+
+$('next').disabled=
+start+PAGE_SIZE>=filtered.length;
+
+}
+
+function esc(s){
+
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+
+}
+
+$('prev').addEventListener('click',()=>{
+
+if(page>0){
+page--;
+renderPage();
+}
+
+});
+
+$('next').addEventListener('click',()=>{
+
+if((page+1)*PAGE_SIZE<filtered.length){
+page++;
+renderPage();
+}
+
+});
+
+$('limpar').addEventListener('click',()=>{
+
+$('filtro').value='';
+$('motivoFiltro').value='';
+
+$('results').innerHTML=
+'<tr><td colspan="8">Filtros limpos. Faça uma nova consulta.</td></tr>';
+
+$('resultSummary').textContent='Nenhuma consulta realizada.';
+
+$('pageInfo').textContent='';
+
+});
+
 </script>
+
 </body>
 </html>
